@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and aggregate QR game stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name from Google account." },
+        "email": { "type": "string", "description": "Optional email address." },
+        "highScore": { "type": "integer", "description": "Highest score achieved in QR Neon Dash." },
+        "totalGamesPlayed": { "type": "integer", "description": "Total completed games." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "displayName", "highScore", "totalGamesPlayed", "createdAt", "updatedAt"]
+    },
+    "CloudQRHistory": {
+      "title": "CloudQRHistory",
+      "description": "Cloud-synced scanned or generated QR code record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "content": { "type": "string", "description": "Raw QR payload text." },
+        "type": { "type": "string", "enum": ["TEXT", "URL", "WIFI", "PHONE", "EMAIL", "SMS", "CONTACT", "BATCH", "BARCODE"], "description": "Parsed QR type, BATCH collection, or BARCODE." },
+        "generated": { "type": "boolean", "description": "True if user-generated, false if scanned." },
+        "title": { "type": "string", "description": "Human-readable title." },
+        "foregroundColor": { "type": "integer", "description": "ARGB foreground color int." },
+        "backgroundColor": { "type": "integer", "description": "ARGB background color int." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of update." }
+      },
+      "required": ["userId", "content", "type", "generated", "title", "foregroundColor", "backgroundColor", "createdAt", "updatedAt"]
+    },
+    "CloudAiArtifact": {
+      "title": "CloudAiArtifact",
+      "description": "Saved Gemini AI chat, search/maps grounded discovery, or audio transcription.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "category": { "type": "string", "enum": ["CHAT", "SEARCH", "MAPS", "TRANSCRIPT"], "description": "AI feature category." },
+        "prompt": { "type": "string", "description": "User prompt or recording summary." },
+        "response": { "type": "string", "description": "AI generated response or transcript." },
+        "modelName": { "type": "string", "description": "Gemini model identifier used." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of update." }
+      },
+      "required": ["userId", "category", "prompt", "response", "modelName", "createdAt", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Completed QR Neon Dash game session score.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "score": { "type": "integer", "description": "Final game score." },
+        "level": { "type": "integer", "description": "Reached speed level." },
+        "blocksCollected": { "type": "integer", "description": "Number of QR data blocks collected." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of game completion." }
+      },
+      "required": ["userId", "score", "level", "blocksCollected", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and game stats document."
+    },
+    "/users/{userId}/qr_history/{entryId}": {
+      "schema": { "$ref": "#/entities/CloudQRHistory" },
+      "description": "Per-user cloud QR history items."
+    },
+    "/users/{userId}/ai_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CloudAiArtifact" },
+      "description": "Per-user saved Gemini AI notes, grounded results, and transcripts."
+    },
+    "/users/{userId}/game_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Per-user QR Neon Dash game score entries."
+    }
+  }
+}

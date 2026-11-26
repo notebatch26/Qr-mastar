@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             data.highScore is int && data.highScore >= 0 &&
+             data.totalGamesPlayed is int && data.totalGamesPlayed >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQRHistory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+             data.type is string && data.type in ['TEXT', 'URL', 'WIFI', 'PHONE', 'EMAIL', 'SMS', 'CONTACT', 'BATCH', 'BARCODE'] &&
+             data.generated is bool &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.foregroundColor is int &&
+             data.backgroundColor is int &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAiArtifact(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.category is string && data.category in ['CHAT', 'SEARCH', 'MAPS', 'TRANSCRIPT'] &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1500 &&
+             data.response is string && data.response.size() >= 1 && data.response.size() <= 12000 &&
+             data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameScore(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.score is int && data.score >= 0 &&
+             data.level is int && data.level >= 1 &&
+             data.blocksCollected is int && data.blocksCollected >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'highScore', 'totalGamesPlayed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'highScore', 'totalGamesPlayed', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'highScore', 'totalGamesPlayed', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /qr_history/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'content', 'type', 'generated', 'title', 'foregroundColor', 'backgroundColor', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'content', 'type', 'generated', 'title', 'foregroundColor', 'backgroundColor', 'createdAt', 'updatedAt']) &&
+                         isValidQRHistory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidQRHistory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['content', 'type', 'generated', 'title', 'foregroundColor', 'backgroundColor', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /ai_notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'prompt', 'response', 'modelName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'prompt', 'response', 'modelName', 'createdAt', 'updatedAt']) &&
+                         isValidAiArtifact(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidAiArtifact(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'prompt', 'response', 'modelName', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /game_scores/{scoreId} {
+        allow get: if isOwner(userId) && isValidId(scoreId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(scoreId) &&
+                         incoming().keys().hasAll(['userId', 'score', 'level', 'blocksCollected', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'score', 'level', 'blocksCollected', 'createdAt']) &&
+                         isValidGameScore(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(scoreId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "QR Mastar",
+  "description": "एक प्रीमियम और समृद्ध QR स्कैनर और जेनरेटर ऐप जो विभिन्न प्रकार के कोड्स को स्कैन करने, बनाने, कस्टमाइज़ करने और इतिहास सुरक्षित रखने की सुविधा देता है।",
+  "requestFramePermissions": [],
+  "majorCapab5ilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
