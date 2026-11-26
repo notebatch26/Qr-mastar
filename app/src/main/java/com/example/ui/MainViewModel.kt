@@ -425,6 +425,9 @@ class MainViewModel(
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
 
+    private val _qrGenerationError = MutableStateFlow<String?>(null)
+    val qrGenerationError: StateFlow<String?> = _qrGenerationError.asStateFlow()
+
     fun setGenerateType(type: QRType) {
         createCategoryMode.value = "QR"
         _generateType.value = type
@@ -472,6 +475,24 @@ class MainViewModel(
         if (centerLogo.value == "CUSTOM") {
             centerLogo.value = "NONE"
         }
+    }
+
+    fun swapQrColors() {
+        val currentFg = fgColor.value
+        val currentBg = bgColor.value
+        fgColor.value = currentBg
+        bgColor.value = currentFg
+    }
+
+    fun resetQrStyle() {
+        fgColor.value = Color.BLACK
+        bgColor.value = Color.WHITE
+        eyeStyle.value = "SQUARE"
+        dotStyle.value = "SQUARE"
+        _customLogoBitmap.value = null
+        centerLogo.value = "NONE"
+        logoShape.value = "ROUNDED"
+        logoSizeFraction.value = 0.22f
     }
 
     init {
@@ -558,10 +579,12 @@ class MainViewModel(
         }
 
         if (rawContent.isBlank() || rawContent == "https://" || rawContent == "tel:") {
+            _qrGenerationError.value = null
             _generatedBitmap.value = null
             return
         }
 
+        _qrGenerationError.value = null
         _isGenerating.value = true
         viewModelScope.launch {
             val eye = eyeStyle.value
@@ -571,6 +594,7 @@ class MainViewModel(
             val shape = logoShape.value
             val sizeFraction = logoSizeFraction.value
 
+            var genError: String? = null
             val bitmap = withContext(Dispatchers.Default) {
                 try {
                     QRUtils.generateQRCode(
@@ -585,10 +609,14 @@ class MainViewModel(
                         logoShape = shape,
                         logoSizeFraction = sizeFraction
                     )
-                } catch (_: Exception) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    genError = e.localizedMessage ?: "Failed to generate QR code."
                     null
                 }
             }
+            _qrGenerationError.value = genError
             _generatedBitmap.value = bitmap
             _isGenerating.value = false
         }

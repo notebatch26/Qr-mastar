@@ -170,9 +170,19 @@ data class GenerateStrings(
     val square: String,
     val rounded: String,
     val circle: String,
+    val leaf: String,
     val dotStyleLabel: String,
     val squarePixels: String,
     val roundedDots: String,
+    val circleDots: String,
+    val diamondDots: String,
+    val customColorBtn: String,
+    val customColorTitle: String,
+    val hexColorLabel: String,
+    val applyColorBtn: String,
+    val swapColorsBtn: String,
+    val resetStyleBtn: String,
+    val lowContrastWarning: String,
     val centerLogoLabel: String,
     val none: String,
     val qrLogoCardTitle: String,
@@ -508,9 +518,19 @@ data class AppStrings(
     val square: String get() = generate.square
     val rounded: String get() = generate.rounded
     val circle: String get() = generate.circle
+    val leaf: String get() = generate.leaf
     val dotStyleLabel: String get() = generate.dotStyleLabel
     val squarePixels: String get() = generate.squarePixels
     val roundedDots: String get() = generate.roundedDots
+    val circleDots: String get() = generate.circleDots
+    val diamondDots: String get() = generate.diamondDots
+    val customColorBtn: String get() = generate.customColorBtn
+    val customColorTitle: String get() = generate.customColorTitle
+    val hexColorLabel: String get() = generate.hexColorLabel
+    val applyColorBtn: String get() = generate.applyColorBtn
+    val swapColorsBtn: String get() = generate.swapColorsBtn
+    val resetStyleBtn: String get() = generate.resetStyleBtn
+    val lowContrastWarning: String get() = generate.lowContrastWarning
     val centerLogoLabel: String get() = generate.centerLogoLabel
     val none: String get() = generate.none
     val qrLogoCardTitle: String get() = generate.qrLogoCardTitle
@@ -831,9 +851,19 @@ private val EnglishStrings = AppStrings(
         square = "Square",
         rounded = "Rounded",
         circle = "Circle",
-        dotStyleLabel = "Pixel Dots Style:",
+        leaf = "Leaf",
+        dotStyleLabel = "Pixel Dots Pattern:",
         squarePixels = "Square Pixels",
         roundedDots = "Rounded Dots",
+        circleDots = "Circle Dots",
+        diamondDots = "Diamonds",
+        customColorBtn = "Custom",
+        customColorTitle = "Pick Custom Color",
+        hexColorLabel = "Hex Color (#RRGGBB)",
+        applyColorBtn = "Apply",
+        swapColorsBtn = "Swap",
+        resetStyleBtn = "Reset",
+        lowContrastWarning = "Low contrast between foreground and background colors may make this QR harder to scan.",
         centerLogoLabel = "Center Branding Logo:",
         none = "None",
         qrLogoCardTitle = "Logo Inside QR (Image or Icon)",
@@ -1155,9 +1185,19 @@ private val HindiStrings = AppStrings(
         square = "चौकोर",
         rounded = "गोल किनारे",
         circle = "गोलाकार",
-        dotStyleLabel = "बिंदु का आकार (Pixels Style):",
+        leaf = "पत्ती (Leaf)",
+        dotStyleLabel = "पिक्सेल पैटर्न (Pattern Style):",
         squarePixels = "चौकोर पिक्सेल",
         roundedDots = "गोल बिंदु",
+        circleDots = "गोल डॉट्स",
+        diamondDots = "हीरा (Diamond)",
+        customColorBtn = "कस्टम",
+        customColorTitle = "कस्टम रंग चुनें",
+        hexColorLabel = "हेक्स कोड (#RRGGBB)",
+        applyColorBtn = "लागू करें",
+        swapColorsBtn = "अदला-बदली",
+        resetStyleBtn = "रीसेट",
+        lowContrastWarning = "रंगों में कम कंट्रास्ट होने से यह QR स्कैन करने में कठिनाई हो सकती है।",
         centerLogoLabel = "बीच का लोगो (Center Logo):",
         none = "कोई नहीं",
         qrLogoCardTitle = "QR के बीच में लोगो (इमेज या आइकन)",

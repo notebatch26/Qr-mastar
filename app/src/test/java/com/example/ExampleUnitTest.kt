@@ -159,4 +159,18 @@ class ExampleUnitTest {
     )
     assertTrue(HapticFeedbackManager.bulkCompleteAmplitudes.all { it in 0..255 })
   }
+
+  @Test
+  fun qrStyleHelpers_contrastAndHexParsingWorkAccurately() {
+    val black = 0xFF000000.toInt()
+    val white = 0xFFFFFFFF.toInt()
+    assertEquals(21.0, QRUtils.calculateContrastRatio(black, white), 0.05)
+    assertEquals(1.0, QRUtils.calculateContrastRatio(white, white), 0.01)
+
+    val slate = QRUtils.parseHexColorOrNull("#0F172A")
+    assertEquals(0xFF0F172A.toInt(), slate)
+    assertEquals(0xFF1E3A8A.toInt(), QRUtils.parseHexColorOrNull("1e3a8a"))
+    assertNull(QRUtils.parseHexColorOrNull("#12345"))
+    assertNull(QRUtils.parseHexColorOrNull("#GGGGGG"))
+  }
 }

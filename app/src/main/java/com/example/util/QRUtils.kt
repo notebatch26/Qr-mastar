@@ -471,6 +471,37 @@ object QRUtils {
     }
 
     /**
+     * Pure Kotlin WCAG 2.1 contrast ratio between two ARGB colors (1.0 to 21.0).
+     */
+    fun calculateContrastRatio(fgColor: Int, bgColor: Int): Double {
+        fun channelLinear(c8: Int): Double {
+            val srgb = (c8 and 0xFF) / 255.0
+            return if (srgb <= 0.03928) srgb / 12.92 else Math.pow((srgb + 0.055) / 1.055, 2.4)
+        }
+        fun relativeLuminance(argb: Int): Double {
+            val r = channelLinear(argb shr 16)
+            val g = channelLinear(argb shr 8)
+            val b = channelLinear(argb)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        val l1 = relativeLuminance(fgColor)
+        val l2 = relativeLuminance(bgColor)
+        val lighter = maxOf(l1, l2)
+        val darker = minOf(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    /**
+     * Parse a 6-digit hex color string (with or without leading '#') into an opaque ARGB Int.
+     */
+    fun parseHexColorOrNull(hexInput: String): Int? {
+        val cleaned = hexInput.trim().removePrefix("#")
+        if (!cleaned.matches(Regex("^[0-9A-Fa-f]{6}$"))) return null
+        val rgb = cleaned.toInt(16)
+        return (0xFF shl 24) or rgb
+    }
+
+    /**
      * Generate styled QR Code bitmap with customization and optional preset or custom image logo.
      */
     fun generateQRCode(
@@ -478,8 +509,8 @@ object QRUtils {
         size: Int = 768,
         fgColor: Int = -16777216, // Default Black
         bgColor: Int = -1,        // Default White
-        eyeStyle: String = "SQUARE", // SQUARE, ROUNDED, CIRCLE
-        dotStyle: String = "SQUARE", // SQUARE, ROUNDED_DOTS
+        eyeStyle: String = "SQUARE", // SQUARE, ROUNDED, CIRCLE, LEAF
+        dotStyle: String = "SQUARE", // SQUARE, ROUNDED_DOTS, CIRCLE_DOTS, DIAMOND
         centerLogoType: String? = null, // WIFI, LINK, PHONE, EMAIL, SMS, CONTACT, STAR, CUSTOM
         customLogoBitmap: Bitmap? = null,
         logoShape: String = "ROUNDED", // ROUNDED, CIRCLE, SQUARE
@@ -547,6 +578,7 @@ object QRUtils {
                         val eyeType = when (eyeStyle) {
                             "ROUNDED" -> "ROUNDED"
                             "CIRCLE" -> "CIRCLE"
+                            "LEAF" -> "LEAF"
                             else -> "SQUARE"
                         }
 
@@ -608,18 +640,90 @@ object QRUtils {
                                     fgPaint
                                 )
                             }
+                        } else if (eyeType == "LEAF") {
+                            val isTopLeftEye = (x == 0 && y == 0)
+                            val isTopRightEye = (x == matrixWidth - 7 && y == 0)
+                            val isBottomLeftEye = (x == 0 && y == matrixHeight - 7)
+
+                            if (isTopLeftEye || isTopRightEye || isBottomLeftEye) {
+                                val eyeLeft = x * cellSize
+                                val eyeTop = y * cellSize
+                                val eyeSize = 7 * cellSize
+
+                                fgPaint.style = Paint.Style.STROKE
+                                fgPaint.strokeWidth = cellSize
+                                val outerRect = RectF(
+                                    eyeLeft + cellSize / 2f,
+                                    eyeTop + cellSize / 2f,
+                                    eyeLeft + eyeSize - cellSize / 2f,
+                                    eyeTop + eyeSize - cellSize / 2f
+                                )
+                                val outerRound = cellSize * 2.2f
+                                val outerSharp = cellSize * 0.25f
+                                val outerRadii = floatArrayOf(
+                                    outerRound, outerRound,
+                                    outerSharp, outerSharp,
+                                    outerRound, outerRound,
+                                    outerSharp, outerSharp
+                                )
+                                val outerPath = Path().apply {
+                                    addRoundRect(outerRect, outerRadii, Path.Direction.CW)
+                                }
+                                canvas.drawPath(outerPath, fgPaint)
+
+                                fgPaint.style = Paint.Style.FILL
+                                val innerRect = RectF(
+                                    eyeLeft + 2 * cellSize,
+                                    eyeTop + 2 * cellSize,
+                                    eyeLeft + 5 * cellSize,
+                                    eyeTop + 5 * cellSize
+                                )
+                                val innerRound = cellSize * 1.15f
+                                val innerSharp = cellSize * 0.2f
+                                val innerRadii = floatArrayOf(
+                                    innerRound, innerRound,
+                                    innerSharp, innerSharp,
+                                    innerRound, innerRound,
+                                    innerSharp, innerSharp
+                                )
+                                val innerPath = Path().apply {
+                                    addRoundRect(innerRect, innerRadii, Path.Direction.CW)
+                                }
+                                canvas.drawPath(innerPath, fgPaint)
+                            }
                         } else {
                             fgPaint.style = Paint.Style.FILL
                             canvas.drawRect(left, top, right, bottom, fgPaint)
                         }
                     } else {
                         fgPaint.style = Paint.Style.FILL
-                        if (dotStyle == "ROUNDED_DOTS") {
-                            val padding = cellSize * 0.1f
-                            val rect = RectF(left + padding, top + padding, right - padding, bottom - padding)
-                            canvas.drawRoundRect(rect, cellSize * 0.4f, cellSize * 0.4f, fgPaint)
-                        } else {
-                            canvas.drawRect(left, top, right, bottom, fgPaint)
+                        when (dotStyle) {
+                            "ROUNDED_DOTS" -> {
+                                val padding = cellSize * 0.1f
+                                val rect = RectF(left + padding, top + padding, right - padding, bottom - padding)
+                                canvas.drawRoundRect(rect, cellSize * 0.4f, cellSize * 0.4f, fgPaint)
+                            }
+                            "CIRCLE_DOTS" -> {
+                                val cx = (left + right) / 2f
+                                val cy = (top + bottom) / 2f
+                                canvas.drawCircle(cx, cy, cellSize * 0.42f, fgPaint)
+                            }
+                            "DIAMOND" -> {
+                                val cx = (left + right) / 2f
+                                val cy = (top + bottom) / 2f
+                                val r = cellSize * 0.48f
+                                val path = Path().apply {
+                                    moveTo(cx, cy - r)
+                                    lineTo(cx + r, cy)
+                                    lineTo(cx, cy + r)
+                                    lineTo(cx - r, cy)
+                                    close()
+                                }
+                                canvas.drawPath(path, fgPaint)
+                            }
+                            else -> {
+                                canvas.drawRect(left, top, right, bottom, fgPaint)
+                            }
                         }
                     }
                 }
